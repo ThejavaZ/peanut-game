@@ -219,6 +219,8 @@ function App() {
           <NapTime
             game={game}
             skinId={run?.hamster.skinId ?? 'hamster'}
+            hamsterName={getDisplayName(run?.hamster.name ?? 'Peanut')}
+            accessoryId={run?.hamster.accessoryId ?? 'none'}
             onComplete={finish}
           />
         )

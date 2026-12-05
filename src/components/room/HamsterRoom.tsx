@@ -14,6 +14,7 @@ interface HamsterRoomProps {
   watering?: boolean
   cleaning?: boolean
   playing?: boolean
+  sleeping?: boolean
   serverDecor?: boolean
 }
 
@@ -28,6 +29,7 @@ export function HamsterRoom({
   watering = false,
   cleaning = false,
   playing = false,
+  sleeping = false,
   serverDecor = false,
 }: HamsterRoomProps) {
   return (
@@ -36,6 +38,15 @@ export function HamsterRoom({
       role="img"
       aria-label={`${hamsterName}'s cage`}
     >
+      {sleeping ? (
+        <div aria-hidden="true">
+          <span className="nap-star nap-star-delay-1 absolute left-[18%] top-[18%]" />
+          <span className="nap-star nap-star-delay-2 absolute left-[42%] top-[12%]" />
+          <span className="nap-star nap-star-delay-3 absolute right-[22%] top-[20%]" />
+          <span className="nap-star nap-star-delay-4 absolute right-[42%] top-[38%]" />
+        </div>
+      ) : null}
+
       {/* water bottle */}
       <div className="absolute top-[12%] right-[8%] flex flex-col items-center">
         <div className="h-2 w-9 border-2 border-cocoa bg-sky" />
@@ -77,7 +88,11 @@ export function HamsterRoom({
       />
 
       {/* food bowl */}
-      <div className="absolute bottom-[16%] left-[12%] flex h-7 w-16 items-end justify-center rounded-b-md border-2 border-cocoa bg-blush">
+      <div
+        className={`feed-bowl absolute bottom-[16%] flex h-7 w-16 items-end justify-center rounded-b-md border-2 border-cocoa bg-blush ${
+          feeding ? 'feed-bowl-active' : ''
+        }`}
+      >
         <div className="mb-1 flex gap-1.5">
           <span
             className={`h-1.5 w-1.5 bg-cocoa ${
@@ -96,17 +111,6 @@ export function HamsterRoom({
           />
         </div>
       </div>
-
-      {feeding ? (
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute bottom-[21%] left-[12%] flex h-7 w-16 items-center justify-center"
-        >
-          <span className="animate-feed-particle feed-particle-1 absolute left-[20%] h-1.5 w-1.5 bg-shell-dark" />
-          <span className="animate-feed-particle feed-particle-2 absolute left-1/2 h-1 w-1 bg-cocoa" />
-          <span className="animate-feed-particle feed-particle-3 absolute left-[70%] h-1.5 w-1.5 bg-shell-dark" />
-        </div>
-      ) : null}
 
       {cleaning ? (
         <>
@@ -177,7 +181,7 @@ export function HamsterRoom({
             accessoryId={accessoryId}
             state={state}
             className={`h-24 w-24 transition-opacity duration-500 sm:h-32 sm:w-32 ${
-              paused || vanished
+              paused || vanished || sleeping
                 ? ''
                 : watering
                   ? 'animate-hamster-water'
@@ -186,6 +190,14 @@ export function HamsterRoom({
                     : 'animate-hamster-idle'
             } ${vanished ? 'opacity-0' : 'opacity-100'}`}
           />
+          {sleeping ? (
+            <span
+              aria-hidden="true"
+              className="absolute -top-1 right-0 font-pixel text-[8px] text-cocoa-soft"
+            >
+              z z z
+            </span>
+          ) : null}
         </div>
       </div>
     </div>

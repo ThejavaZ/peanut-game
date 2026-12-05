@@ -72,6 +72,9 @@ let master: GainNode | null = null
 let volume = 0.7
 let muted = false
 let ambient: { stop: () => void } | null = null
+let napMusic: { stop: () => void } | null = null
+let napMusicRequested = false
+const NAP_MELODY = [523.25, 659.25, 783.99, 659.25, 587.33, 523.25, 392, 523.25]
 
 function ensureContext(): AudioContext | null {
   if (typeof window === 'undefined') {
@@ -158,6 +161,67 @@ function stopAmbient(): void {
   ambient = null
 }
 
+function startNapMusicLoop(): void {
+  if (
+    !napMusicRequested ||
+    napMusic ||
+    !context ||
+    !master ||
+    muted ||
+    document.visibilityState !== 'visible'
+  ) {
+    return
+  }
+
+  const ctx = context
+  const destination = master
+  const activeNotes = new Set<OscillatorNode>()
+  let noteIndex = 0
+  let timer: number | null = null
+
+  const playNote = () => {
+    const now = ctx.currentTime
+    const oscillator = ctx.createOscillator()
+    const envelope = ctx.createGain()
+
+    oscillator.type = 'sine'
+    oscillator.frequency.value = NAP_MELODY[noteIndex]
+    envelope.gain.setValueAtTime(0.0001, now)
+    envelope.gain.exponentialRampToValueAtTime(0.045, now + 0.08)
+    envelope.gain.exponentialRampToValueAtTime(0.0001, now + 0.62)
+    oscillator.connect(envelope).connect(destination)
+    oscillator.onended = () => {
+      activeNotes.delete(oscillator)
+      oscillator.disconnect()
+      envelope.disconnect()
+    }
+    activeNotes.add(oscillator)
+    oscillator.start(now)
+    oscillator.stop(now + 0.64)
+    noteIndex = (noteIndex + 1) % NAP_MELODY.length
+    timer = window.setTimeout(playNote, 720)
+  }
+
+  napMusic = {
+    stop: () => {
+      if (timer !== null) {
+        window.clearTimeout(timer)
+        timer = null
+      }
+      for (const oscillator of activeNotes) {
+        oscillator.stop()
+      }
+      activeNotes.clear()
+    },
+  }
+  playNote()
+}
+
+function stopNapMusicLoop(): void {
+  napMusic?.stop()
+  napMusic = null
+}
+
 let initialized = false
 
 /** Called once: registers the first-gesture unlock and the visibility rule. */
@@ -171,6 +235,7 @@ export function init(): void {
     const ctx = ensureContext()
     if (ctx && document.visibilityState === 'visible') {
       startAmbient()
+      startNapMusicLoop()
     }
     window.removeEventListener('pointerdown', unlock)
     window.removeEventListener('keydown', unlock)
@@ -182,8 +247,10 @@ export function init(): void {
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') {
       stopAmbient()
+      stopNapMusicLoop()
     } else if (context && !muted) {
       startAmbient()
+      startNapMusicLoop()
     }
   })
 }
@@ -201,10 +268,24 @@ export function applySettings(next: {
 
   if (muted) {
     stopAmbient()
+    stopNapMusicLoop()
     return
   }
   if (context && document.visibilityState === 'visible') {
     startAmbient()
+    startNapMusicLoop()
+  }
+}
+
+/** Starts one soft, looping melody and returns the cleanup for the nap session. */
+export function startNapMusic(): () => void {
+  napMusicRequested = true
+  ensureContext()
+  startNapMusicLoop()
+
+  return () => {
+    napMusicRequested = false
+    stopNapMusicLoop()
   }
 }
 
