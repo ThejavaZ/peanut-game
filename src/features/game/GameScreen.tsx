@@ -289,7 +289,7 @@ export function GameScreen({
                         feedTimeout.current = window.setTimeout(() => {
                           setFeeding(false)
                           feedTimeout.current = null
-                        }, 1800)
+                        }, 3800)
                       }
                       if (action.id === 'water') {
                         if (waterTimeout.current !== null) {
