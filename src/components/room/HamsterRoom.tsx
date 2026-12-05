@@ -39,13 +39,22 @@ export function HamsterRoom({
       aria-label={`${hamsterName}'s cage`}
     >
       {sleeping ? (
-        <div aria-hidden="true">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-30"
+        >
           <span className="nap-star nap-star-delay-1 absolute left-[18%] top-[18%]" />
           <span className="nap-star nap-star-delay-2 absolute left-[42%] top-[12%]" />
           <span className="nap-star nap-star-delay-3 absolute right-[22%] top-[20%]" />
           <span className="nap-star nap-star-delay-4 absolute right-[42%] top-[38%]" />
         </div>
       ) : null}
+      <div
+        aria-hidden="true"
+        className={`room-night-overlay pointer-events-none absolute inset-0 z-20 bg-scrim/25 transition-opacity duration-700 ${
+          sleeping ? 'opacity-100' : 'opacity-0'
+        }`}
+      />
 
       {/* water bottle */}
       <div className="absolute top-[12%] right-[8%] flex flex-col items-center">
@@ -169,7 +178,7 @@ export function HamsterRoom({
       <div className="absolute bottom-[25%] left-1/2 -translate-x-1/2">
         <div
           className={
-            playing
+            playing && !sleeping
               ? serverDecor
                 ? 'animate-hamster-play-in-place'
                 : 'animate-hamster-play'
