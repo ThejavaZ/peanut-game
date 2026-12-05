@@ -117,6 +117,10 @@
   left: clamp(0px, calc(50% - 2rem), calc(100% - 4rem));
 }
 
+.room-night-overlay {
+  transition-timing-function: ease-in-out;
+}
+
 .nap-star {
   width: 2px;
   height: 2px;
@@ -330,6 +334,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .room-night-overlay {
+    transition: none;
+  }
+
   .feed-bowl {
     transition: none;
   }
@@ -374,6 +382,10 @@
 }
 
 :root[data-motion='reduced'] .feed-bowl {
+  transition: none;
+}
+
+:root[data-motion='reduced'] .room-night-overlay {
   transition: none;
 }
 

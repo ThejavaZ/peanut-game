@@ -9,7 +9,10 @@ import { CARE_ACTION_LIST } from '../../game/data/careActions'
 import { MINIGAME_LIST } from '../../game/data/minigames'
 import { findEasterEgg, getDisplayName } from '../../game/easterEggs'
 import { minigameGap } from '../../game/minigames'
-import { play as playSound } from '../../services/AudioService'
+import {
+  play as playSound,
+  startNapMusic,
+} from '../../services/AudioService'
 import {
   formatGameClock,
   getAgeWarning,
@@ -63,9 +66,6 @@ export function GameScreen({
   const warning = getCriticalWarning(run.hamster.needs)
   const ageWarning = getAgeWarning(run.hamster.ageDays)
   const gapSeconds = minigameGap(run)
-  // A full belly after feeding: the one pose the state itself can tell us.
-  const hamsterState: HamsterState =
-    run.hamster.needs.hunger >= 90 ? 'eat' : 'idle'
   const displayName = getDisplayName(run.hamster.name)
   const skin = SKINS[run.hamster.skinId]
   const egg = findEasterEgg(run.hamster.name)
@@ -75,10 +75,18 @@ export function GameScreen({
   const [watering, setWatering] = useState(false)
   const [cleaning, setCleaning] = useState(false)
   const [playing, setPlaying] = useState(false)
+  const [sleeping, setSleeping] = useState(false)
+  // A full belly after feeding; sleep takes precedence during its visual cue.
+  const hamsterState: HamsterState = sleeping
+    ? 'sleep'
+    : run.hamster.needs.hunger >= 90
+      ? 'eat'
+      : 'idle'
   const feedTimeout = useRef<number | null>(null)
   const waterTimeout = useRef<number | null>(null)
   const cleanTimeout = useRef<number | null>(null)
   const playTimeout = useRef<number | null>(null)
+  const sleepTimeout = useRef<number | null>(null)
 
   useEffect(() => {
     return () => {
@@ -108,6 +116,21 @@ export function GameScreen({
     return () => {
       if (playTimeout.current !== null) {
         window.clearTimeout(playTimeout.current)
+      }
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!sleeping) {
+      return
+    }
+    return startNapMusic()
+  }, [sleeping])
+
+  useEffect(() => {
+    return () => {
+      if (sleepTimeout.current !== null) {
+        window.clearTimeout(sleepTimeout.current)
       }
     }
   }, [])
@@ -232,6 +255,7 @@ export function GameScreen({
             watering={watering}
             cleaning={cleaning}
             playing={playing}
+            sleeping={sleeping}
             serverDecor={egg?.id === 'localhost'}
           />
           {run.paused ? (
@@ -319,6 +343,16 @@ export function GameScreen({
                         playTimeout.current = window.setTimeout(() => {
                           setPlaying(false)
                           playTimeout.current = null
+                        }, 3200)
+                      }
+                      if (action.id === 'sleep') {
+                        if (sleepTimeout.current !== null) {
+                          window.clearTimeout(sleepTimeout.current)
+                        }
+                        setSleeping(true)
+                        sleepTimeout.current = window.setTimeout(() => {
+                          setSleeping(false)
+                          sleepTimeout.current = null
                         }, 3200)
                       }
                     }}
